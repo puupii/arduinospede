@@ -52,10 +52,10 @@ void scoreUp() {
 }
 
 void printScore() {
-  Serial.print("Score: ");
+  Serial.print("Pisteet: ");
   Serial.println(score);
   lcd.setCursor(0, 0);
-  lcd.print("Score: ");
+  lcd.print("Pisteet: ");
   lcd.setCursor(7, 0);
   lcd.print(score);
 }
