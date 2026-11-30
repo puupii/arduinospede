@@ -1,6 +1,9 @@
 #include <EEPROM.h>
 #include "DFRobot_RGBLCD1602.h"
+#include <avr/wdt.h>
+
 #define VALUES_COUNT 100
+
 uint8_t values[VALUES_COUNT];
 volatile int score = 0;
 int eepromAddress = 0;
@@ -43,7 +46,13 @@ void saveScore() {
 void retrieveScore() {
   byte savedScore;
   EEPROM.get(eepromAddress, savedScore);
-  Serial.println("current record: " + savedScore);
+      Serial.print("Current record: ");
+    Serial.println(savedScore);
+
+  lcd.setCursor(0, 1);
+  lcd.print("Ennätys: ");
+  lcd.setCursor(10, 2);
+  lcd.print(savedScore);
 }
 
 void scoreUp() {
@@ -135,9 +144,11 @@ void buttonPressISR() {
   }
   if (state == READY) {
     state=GAME;
+    wdt_enable(WDTO_8S);
     return;
   }
   buttonPressed = true;
+
 }
 
 void setup() {
@@ -174,11 +185,14 @@ void setup() {
   printScore();
   retrieveScore();
   initTimer();
+  //EEPROM.write(eepromAddress, 0);
 }
 
 void loop() {
       if (buttonPressed) {
+              wdt_reset();
         noInterrupts();
+  
         buttonPressed = false;
         interrupts();
 
@@ -190,6 +204,8 @@ void loop() {
             saveScore();
 
             printScore();
+            retrieveScore();
+            wdt_disable();
 
             score = 0;
             currentValue = 0;
