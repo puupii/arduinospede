@@ -2,8 +2,9 @@
 #include "DFRobot_RGBLCD1602.h"
 #define VALUES_COUNT 100
 uint8_t values[VALUES_COUNT];
-byte score = 0;
+volatile int score = 0;
 int eepromAddress = 0;
+volatile bool buttonPressed = false;
 
 // Pins
 //////////////////////////////////////////////
@@ -26,8 +27,8 @@ volatile byte ledState = HIGH;
 
 DFRobot_RGBLCD1602 lcd(/*RGBAddr*/0x60 ,/*lcdCols*/16,/*lcdRows*/2);
 
-int currentValue = 0;
-int currentLed = 0;
+volatile int currentValue = 0;
+volatile int currentLed = 0;
 int idleanimation = 0;
 
 void saveScore() {
@@ -52,11 +53,9 @@ void scoreUp() {
 }
 
 void printScore() {
-  Serial.print("Pisteet: ");
-  Serial.println(score);
-  lcd.setCursor(0, 0);
-  lcd.print("Pisteet: ");
-  lcd.setCursor(7, 0);
+  //Serial.print("Pisteet: ");
+  //Serial.println(score);
+  lcd.setCursor(10, 0);
   lcd.print(score);
 }
 
@@ -92,6 +91,7 @@ bool checkCorrect() {
     case 2: expectedButton = button3Pin; break;
     case 3: expectedButton = button4Pin; break;
   }
+  currentValue++;
   return digitalRead(expectedButton);
 }
 ISR(TIMER1_COMPA_vect)
@@ -137,14 +137,7 @@ void buttonPressISR() {
     state=GAME;
     return;
   }
-  if (checkCorrect()) {
-    scoreUp();
-    Serial.println("Correct Button pressed");
-  } else {
-    Serial.println("peli ohi");
-    printScore();
-    state = IDLE;
-  }
+  buttonPressed = true;
 }
 
 void setup() {
@@ -159,6 +152,7 @@ void setup() {
   pinMode(led3Pin, OUTPUT);
   pinMode(led4Pin, OUTPUT);
   score = 0;
+  state = IDLE;
   // Initialize random values
   for (int i = 0; i < VALUES_COUNT; ++i) {
     uint8_t val = random(0, 4);
@@ -169,16 +163,40 @@ void setup() {
     }
     values[i] = val;
   }
-  retrieveScore();
+
 
   attachInterrupt(digitalPinToInterrupt(buttonsPin), buttonPressISR, RISING);
   Serial.begin(9600);
   lcd.init();
-  lcd.setRGB(0, 255, 127);
+  lcd.setRGB(0, 127, 64);
+  lcd.setCursor(0, 0);
+  lcd.print("Pisteet: ");
   printScore();
+  retrieveScore();
   initTimer();
 }
 
 void loop() {
+      if (buttonPressed) {
+        noInterrupts();
+        buttonPressed = false;
+        interrupts();
+
+        if (checkCorrect()) {
+            scoreUp();
+            Serial.println("Correct Button pressed");
+        } else {
+            Serial.println("peli ohi");
+            saveScore();
+
+            printScore();
+
+            score = 0;
+            currentValue = 0;
+            currentLed = 0;
+            idleanimation = 0;
+            state = IDLE;
+        }
+    }
 
 }
